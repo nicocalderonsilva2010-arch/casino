@@ -10,8 +10,8 @@
     { name: 'Spirloz', wagered: 26100000, delta: -19800000 },
     { name: 'NoteCruek', wagered: 14300000, delta: 10600000 },
     { name: 'elmanxy', wagered: 2700000, delta: -288400 },
-    { name: 'josenm11gamer', wagered: 60500, delta: -25900 },
-    { name: 'Mrjuan234', wagered: 40500, delta: 24500 }
+    { name: 'josenm11gamer', wagered: 2650000, delta: -25900 },
+    { name: 'Mrjuan234', wagered: 2580000, delta: 24500 }
   ];
   let saved = NaN;
   try { saved = Number(localStorage.getItem(storageKey)); } catch (_) { /* storage may be disabled in private mode */ }
@@ -45,6 +45,25 @@
     const stored = JSON.parse(localStorage.getItem(rankingKey));
     if (Array.isArray(stored) && stored.length) ranking = stored;
   } catch (_) { /* use the example ranking */ }
+  ranking = ranking.filter(player => player && typeof player.name === 'string' && Number.isFinite(player.wagered) && Number.isFinite(player.delta));
+  ranking.forEach(player => { player.active = player.name === 'elmanxy' || Math.random() < 0.65; });
+  const keepDemoPlayersOnline = () => {
+    const simulatedPlayers = ranking.filter(player => player.name !== 'elmanxy');
+    let activePlayers = simulatedPlayers.filter(player => player.active);
+    while (activePlayers.length < Math.min(2, simulatedPlayers.length)) {
+      const idlePlayers = simulatedPlayers.filter(player => !player.active);
+      if (!idlePlayers.length) break;
+      const player = idlePlayers[Math.floor(Math.random() * idlePlayers.length)];
+      player.active = true;
+      activePlayers.push(player);
+    }
+    while (activePlayers.length > Math.min(4, simulatedPlayers.length)) {
+      const index = Math.floor(Math.random() * activePlayers.length);
+      activePlayers[index].active = false;
+      activePlayers.splice(index, 1);
+    }
+  };
+  keepDemoPlayersOnline();
   const renderRanking = () => {
     const list = document.getElementById('ranking-list');
     if (!list) return;
@@ -52,12 +71,14 @@
     list.replaceChildren(...ranking.map((player, index) => {
       const row = document.createElement('li');
       if (player.name === 'elmanxy') row.classList.add('me');
+      row.classList.add(player.active ? 'is-active' : 'is-idle');
       const position = document.createElement('span');
       position.className = `pos${index === 0 ? ' gold' : ''}`;
       position.textContent = `#${index + 1}`;
       const name = document.createElement('span');
       name.className = 'name';
       name.textContent = player.name;
+      name.setAttribute('aria-label', `${player.name}, ${player.active ? 'activo' : 'inactivo'}`);
       const amount = document.createElement('span');
       amount.className = 'amt';
       amount.append(document.createTextNode(compact(player.wagered)));
@@ -71,10 +92,27 @@
     const place = ranking.findIndex(player => player.name === 'elmanxy');
     const rank = document.getElementById('player-rank');
     const wagered = document.getElementById('player-wagered');
+    const activeCount = document.getElementById('active-players');
+    if (activeCount) activeCount.textContent = String(ranking.filter(player => player.active).length);
     if (rank) rank.textContent = place < 0 ? '—' : `#${place + 1}`;
     if (wagered) wagered.textContent = compact(ranking[place]?.wagered || 0);
   };
   renderRanking();
+  window.setInterval(() => {
+    if (document.hidden || ranking.length < 2) return;
+    ranking.forEach(player => {
+      if (player.name !== 'elmanxy' && Math.random() < 0.28) player.active = !player.active;
+    });
+    keepDemoPlayersOnline();
+    const activePlayers = ranking.filter(player => player.name !== 'elmanxy' && player.active);
+    if (activePlayers.length) {
+      const player = activePlayers[Math.floor(Math.random() * activePlayers.length)];
+      const activity = 150000 + Math.floor(Math.random() * 2850000);
+      player.wagered += activity;
+      player.delta += activity;
+    }
+    renderRanking();
+  }, 3500);
   window.recordCasinoWager = amount => {
     if (!Number.isFinite(amount) || amount <= 0) return;
     let player = ranking.find(item => item.name === 'elmanxy');

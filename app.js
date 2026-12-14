@@ -59,8 +59,6 @@ window.addEventListener("load", () => setActive("lobby"));
 /* ===== Botones de juego (aquí conectas tus juegos reales) ===== */
 document.querySelectorAll("[data-game]").forEach(btn => {
   btn.addEventListener("click", () => {
-    const game = btn.dataset.game;
-    console.log("Abrir juego:", game);
-    // Ejemplo: window.location.href = `/${game}`;
+    // El juego se abre desde game-ui.js.
   });
 });
